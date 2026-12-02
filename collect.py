@@ -2,7 +2,7 @@
 """ボカロ動画を自動で見つけ、累計再生数を SQLite に日次スナップショットとして保存する。
 
 収集は3段構えです。
-  1. キーワード検索(時間帯を細かく区切って新着動画を網羅的に拾う)  ... search.list 100ユニット/回
+  1. キーワード検索(時間帯を細かく区切って新着動画を網羅的に拾う)  ... search.list 1日100回の専用枠
   2. 見つけた動画のチャンネルのうち、再生数が閾値を超えたものを自動登録(スノーボール方式)
      登録済みチャンネルの最新動画は安価に取得できる                 ... playlistItems.list 1ユニット/回
   3. 追跡中の全動画の再生数を50本ずつまとめて取得                    ... videos.list 1ユニット/回
@@ -29,9 +29,16 @@ JST = timezone(timedelta(hours=9))
 DB_PATH = os.environ.get("VOCA_DB", "data/vocaloid.db")
 CHANNELS_FILE = "channels.txt"
 
-# API の消費ユニット(指定のないものは 1)
-COST = {"search": 100}
+# API の消費ユニット(指定のないものは 1)。search.list は「1日100回」の専用枠で、1万ユニットの枠には含まれない。
+COST = {"search": 0}
 units_used = 0
+search_calls = 0
+
+
+class ApiError(Exception):
+    def __init__(self, code, endpoint, body):
+        super().__init__(f"YouTube API エラー {code} ({endpoint}): {body[:300]}")
+        self.code, self.endpoint, self.body = code, endpoint, body
 
 CHARACTERS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "characters.json")
 
@@ -65,7 +72,7 @@ def iso(dt):
 
 
 def api_get(endpoint, **params):
-    global units_used
+    global units_used, search_calls
     key = os.environ.get("YOUTUBE_API_KEY")
     if not key:
         sys.exit("環境変数 YOUTUBE_API_KEY を設定してください")
@@ -74,10 +81,14 @@ def api_get(endpoint, **params):
     try:
         with urllib.request.urlopen(url, timeout=30) as res:
             units_used += COST.get(endpoint, 1)
+            if endpoint == "search":
+                search_calls += 1
             return json.load(res)
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")
-        sys.exit(f"YouTube API エラー {e.code} ({endpoint}): {body}")
+        raise ApiError(e.code, endpoint, body) from None
+    except urllib.error.URLError as e:
+        raise ApiError(0, endpoint, str(e.reason)) from None
 
 
 def init_db(conn):
@@ -129,20 +140,25 @@ def fetch_channel_uploads(channel_id, max_items):
     """チャンネルの最新アップロード動画IDを返す(アップロード再生リストは UC を UU に置換)。"""
     if not channel_id.startswith("UC"):
         return []
-    data = api_get(
-        "playlistItems",
-        part="contentDetails",
-        playlistId="UU" + channel_id[2:],
-        maxResults=min(max_items, 50),
-    )
+    try:
+        data = api_get(
+            "playlistItems",
+            part="contentDetails",
+            playlistId="UU" + channel_id[2:],
+            maxResults=min(max_items, 50),
+        )
+    except ApiError as e:
+        if e.code in (403, 429, 0):
+            raise
+        return []  # 削除・非公開のチャンネルなど。この1件だけ飛ばす
     return [it["contentDetails"]["videoId"] for it in data.get("items", [])]
 
 
-def discover_by_search(window_hours, slice_hours, budget):
+def discover_by_search(window_hours, slice_hours, max_calls):
     """直近 window_hours 時間を slice_hours ごとに区切り、各区間 × 各クエリで検索する。
 
     1回の検索で取れるのは最大50件なので、時間を細かく区切って取りこぼしを減らす。
-    予算(ユニット数)に達したら打ち切る。
+    検索は1日100回の専用枠なので、max_calls 回に達したら打ち切る。割り当て超過などで失敗したときも、取得済みの結果で続行する。
     """
     now = datetime.now(timezone.utc)
     t = now - timedelta(hours=window_hours)
@@ -152,12 +168,11 @@ def discover_by_search(window_hours, slice_hours, budget):
         slices.append((t, end))
         t = end
 
-    max_calls = budget // COST["search"]
     ids, calls, saturated = [], 0, 0
     for start, end in slices:
         for q, music_only in DISCOVER_QUERIES:
             if calls >= max_calls:
-                print(f"  検索の予算({budget}ユニット)に達したため打ち切り")
+                print(f"  検索の上限({max_calls}回)に達したため打ち切り")
                 return list(dict.fromkeys(ids)), saturated
             params = dict(
                 part="id",
@@ -171,7 +186,11 @@ def discover_by_search(window_hours, slice_hours, budget):
             )
             if music_only:
                 params["videoCategoryId"] = "10"  # 音楽。ボカロ曲の大半はここに入る
-            data = api_get("search", **params)
+            try:
+                data = api_get("search", **params)
+            except ApiError as e:
+                print(f"  検索を中断します(取得済みの結果で続行): {e}")
+                return list(dict.fromkeys(ids)), saturated
             calls += 1
             items = data.get("items", [])
             if len(items) >= 50:
@@ -285,9 +304,9 @@ def purge_stale(conn, track_days):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-discover", action="store_true", help="キーワード検索を行わない")
-    ap.add_argument("--search-budget", type=int, default=5000, help="検索に使うユニット数の上限")
-    ap.add_argument("--search-window-hours", type=int, default=30, help="何時間前までの新着を検索するか")
-    ap.add_argument("--slice-hours", type=int, default=6, help="検索時間帯の区切り幅(時間)")
+    ap.add_argument("--search-calls", type=int, default=40, help="検索の最大回数(1日100回の専用枠。手動実行の余裕を残すため40)")
+    ap.add_argument("--search-window-hours", type=int, default=32, help="何時間前までの新着を検索するか")
+    ap.add_argument("--slice-hours", type=int, default=8, help="検索時間帯の区切り幅(時間)")
     ap.add_argument("--channel-budget", type=int, default=2000, help="1回に確認する自動登録チャンネル数の上限")
     ap.add_argument("--promote-views", type=int, default=5000, help="この再生数以上の動画の投稿者を自動登録")
     ap.add_argument("--uploads-per-channel", type=int, default=20, help="チャンネルごとに確認する最新動画数")
@@ -305,14 +324,17 @@ def main():
 
     # 1) キーワード検索で新着を発見
     if not args.no_discover:
-        ids, saturated = discover_by_search(args.search_window_hours, args.slice_hours, args.search_budget)
+        ids, saturated = discover_by_search(args.search_window_hours, args.slice_hours, args.search_calls)
         new += register(conn, ids, "search", today)
         print(f"検索で {len(ids)} 本を発見(取りこぼしの可能性がある時間帯: {saturated} 件)")
 
     # 2) 登録済みチャンネル(手動 + 自動)の最新動画を確認
     manual = load_manual_channels()
-    for ch in manual:
-        new += register(conn, fetch_channel_uploads(ch, args.uploads_per_channel), "channel", today)
+    try:
+        for ch in manual:
+            new += register(conn, fetch_channel_uploads(ch, args.uploads_per_channel), "channel", today)
+    except ApiError as e:
+        print(f"  手動登録チャンネルの確認を中断します: {e}")
     auto = [
         r[0]
         for r in conn.execute(
@@ -321,9 +343,12 @@ def main():
         )
         if r[0] not in set(manual)
     ]
-    for ch in auto:
-        new += register(conn, fetch_channel_uploads(ch, args.uploads_per_channel), "auto", today)
-        conn.execute("UPDATE channels SET last_checked = ? WHERE channel_id = ?", (today, ch))
+    try:
+        for ch in auto:
+            new += register(conn, fetch_channel_uploads(ch, args.uploads_per_channel), "auto", today)
+            conn.execute("UPDATE channels SET last_checked = ? WHERE channel_id = ?", (today, ch))
+    except ApiError as e:
+        print(f"  自動登録チャンネルの確認を中断します: {e}")
     print(f"チャンネル確認: 手動 {len(manual)} 件 / 自動 {len(auto)} 件")
     print(f"新規に追跡対象へ追加: {new} 本")
 
@@ -344,8 +369,11 @@ def main():
     conn.commit()
     conn.execute("VACUUM")  # 削除した分だけファイルサイズを縮める
     conn.close()
-    print(f"今回のAPI消費: 約 {units_used} ユニット(1日の上限は通常 10,000)")
+    print(f"今回のAPI消費: 約 {units_used} ユニット(1日の上限は通常 10,000) / 検索 {search_calls} 回(1日の上限は100回)")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ApiError as e:
+        sys.exit(str(e))
