@@ -59,7 +59,7 @@ jobs:
       - name: ランキングJSONを生成
         run: python build_ranking.py --top 100
 
-            - name: ランキングJSONをコミット
+      - name: ランキングJSONをコミット
         run: |
           if [ ! -d docs/data ]; then
             echo "ランキングがまだ作られていないため、コミットを省略します"
