@@ -1,0 +1,72 @@
+name: daily-collect
+
+on:
+  schedule:
+    - cron: "30 15 * * *"   # 毎日 UTC 15:30 = 日本時間 0:30(混雑時は数十分遅れることがある)
+  workflow_dispatch:         # 手動実行も可能
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 前回までのDBを data ブランチから取り出す(初回は存在しないので新規作成される)
+      - name: DBを復元
+        run: |
+          mkdir -p data
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch --depth=1 origin data:refs/remotes/origin/data
+            git show origin/data:vocaloid.db > data/vocaloid.db
+            echo "DBを復元しました"
+          else
+            echo "dataブランチがないため、新規にDBを作成します"
+          fi
+
+      - name: 動画を収集して再生数を記録
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python collect.py
+
+      # ランキング生成より先にDBを保存する(後続の処理が失敗しても記録が失われないように)
+      # 履歴を残さず毎回1コミットで上書きするので、リポジトリは肥大化しない
+      - name: DBを data ブランチに保存
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tmp="$(mktemp -d)"
+          cp data/vocaloid.db "$tmp/"
+          cd "$tmp"
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vocaloid.db
+          git commit -q -m "db: $(date -u +%F)"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+
+      - name: ランキングJSONを生成
+        run: python build_ranking.py --top 100
+
+      - name: ランキングJSONをコミット
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          if git diff --cached --quiet; then
+            echo "変更なし"
+          else
+            git commit -m "ranking: $(date -u +%F)"
+            git push
+          fi
