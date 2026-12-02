@@ -5,33 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ボカロ動画 日間再生数ランキング</title>
 <style>
-:root{--text:#252525;--sub:#8a8a8a;--line:#e6e6e6;--pt:#e6a100;--fresh:#e0403a;--bg:#f4f4f4}
+:root{--text:#252525;--sub:#8a8a8a;--line:#e6e6e6;--pt:#e6a100;--fresh:#e0403a;--bg:#f6f6f6}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--text);font:14px/1.5 "Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
 .strip{height:24px;background:#252525}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;height:52px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line)}
 .logo{font-size:19px;font-weight:800;white-space:nowrap}
 .logo span{color:#00a3a3}
 .search{flex:1;max-width:420px}
 .search input{width:100%;height:34px;border:0;border-radius:17px;background:#eee;padding:0 16px;font:inherit}
-.search input:focus-visible,select:focus-visible,.tab:focus-visible,.item:focus-visible,.cat:focus-visible{outline:2px solid #2f6fd0;outline-offset:2px}
+.search input:focus-visible,select:focus-visible,.tab:focus-visible,.item:focus-visible,.cat:focus-visible,.mini:focus-visible,.more:focus-visible{outline:2px solid #2f6fd0;outline-offset:2px}
 .wrap{max-width:1380px;margin:0 auto;padding:20px;display:grid;grid-template-columns:200px minmax(0,1fr) 280px;gap:28px;align-items:start}
 .nav{position:sticky;top:72px;max-height:calc(100vh - 92px);overflow-y:auto;padding-right:4px}
 .nav h3{margin:18px 0 4px;padding:0 10px;font-size:12px;font-weight:700;color:var(--sub)}
 .nav h3:first-child{margin-top:0}
 .cat{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-radius:6px;background:none;padding:7px 10px;font:inherit;text-align:left;cursor:pointer;color:var(--text)}
-.cat:hover{background:#f2f2f2}
+.cat:hover{background:#ebebeb}
 .cat[aria-current=true]{background:#252525;color:#fff;font-weight:700}
 .cat .n{font-size:11px;color:var(--sub)}
 .cat[aria-current=true] .n{color:#bbb}
 .cat.zero{color:#aaa}
 h1{display:inline-block;margin:0 12px 0 0;font-size:20px}
-.tab{border:0;border-radius:18px;background:#eee;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer}
+.tab{border:0;border-radius:18px;background:#e6e6e6;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer}
 .tab[aria-pressed=true]{background:#252525;color:#fff}
 .sub{display:flex;align-items:center;justify-content:space-between;margin:22px 0 6px}
 .sub h2{margin:0;font-size:16px}
 .sub label{font-size:12px;color:var(--sub)}
-select{margin-left:8px;height:32px;border:0;border-radius:16px;background:#eee;padding:0 12px;font:inherit;font-weight:700}
+select{margin-left:8px;height:32px;border:0;border-radius:16px;background:#e6e6e6;padding:0 12px;font:inherit;font-weight:700}
 .item{display:grid;grid-template-columns:64px 130px minmax(0,1fr);gap:12px;padding:10px 0;color:inherit;text-decoration:none}
 .item:hover .title{text-decoration:underline}
 .rank{display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:28px;font-weight:800;font-style:italic;color:#9a9a9a}
@@ -45,7 +45,22 @@ select{margin-left:8px;height:32px;border:0;border-radius:16px;background:#eee;p
 .gain{font-weight:700;color:var(--pt)}
 .up{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px}
 .av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#fff;flex:none}
-.side{border:1px solid var(--line);border-radius:6px;padding:16px;font-size:13px;position:sticky;top:72px}
+.right{display:grid;gap:16px;align-items:start}
+.side,.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px;font-size:13px}
+.card h3{margin:0 0 8px;font-size:14px}
+.ctag{margin:0;font-size:11px;color:var(--sub)}
+.card p.msub{margin:0}
+.mini{display:grid;grid-template-columns:22px 84px minmax(0,1fr);gap:8px;padding:6px 0;color:inherit;text-decoration:none;align-items:center}
+.mini:hover .mtitle{text-decoration:underline}
+.mrank{font-size:18px;font-weight:800;font-style:italic;color:#9a9a9a;text-align:center}
+.mrank.r1{color:#e6a100}.mrank.r2{color:#2b7bd6}.mrank.r3{color:#b5651d}
+.mthumb{display:block;width:84px;aspect-ratio:16/9;border-radius:3px;overflow:hidden;background:linear-gradient(135deg,#dcdcdc,#f0f0f0)}
+.mthumb img{display:block;width:100%;height:100%;object-fit:cover}
+.mtext{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mtitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:700}
+.msub{font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.more{display:block;width:100%;margin-top:8px;border:0;border-radius:16px;background:#eee;padding:7px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.more:hover{background:#e2e2e2}
 .side h3{margin:0 0 8px;font-size:14px}
 .side p{margin:0 0 8px;color:#555}
 .side dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0}
@@ -54,12 +69,12 @@ select{margin-left:8px;height:32px;border:0;border-radius:16px;background:#eee;p
 .empty{padding:40px 0;text-align:center;color:var(--sub)}
 footer{max-width:1380px;margin:8px auto 0;padding:20px;border-top:1px solid var(--line);font-size:12px;color:#666}
 footer p{margin:0 0 6px}footer a{color:#2f6fd0}
-@media(max-width:1100px){.wrap{grid-template-columns:200px minmax(0,1fr)}.side{display:none}}
+@media(max-width:1100px){.wrap{grid-template-columns:200px minmax(0,1fr)}.right{display:none}}
 @media(max-width:860px){
   .wrap{grid-template-columns:1fr;padding:12px;gap:12px}
   .nav{position:static;max-height:none;overflow-x:auto;overflow-y:visible;display:flex;gap:6px;padding:0 0 6px;white-space:nowrap}
   .nav h3{display:none}
-  .cat{width:auto;flex:none;background:#eee;border-radius:16px;padding:6px 12px}
+  .cat{width:auto;flex:none;background:#e6e6e6;border-radius:16px;padding:6px 12px}
   .cat .n{display:none}
   .item{grid-template-columns:44px 104px minmax(0,1fr);gap:8px}.thumb{width:104px}.rank{font-size:22px}.rank .crown{width:12px;height:12px;margin-top:16px}.title{font-size:13px}
 }
@@ -85,11 +100,15 @@ footer p{margin:0 0 6px}footer a{color:#2f6fd0}
     <div id="demo" class="note" hidden>ランキングデータ(data/latest.json)がまだないため、サンプルを表示しています。</div>
     <div id="list"></div>
   </main>
-  <aside class="side">
+  <aside class="right">
+  <div class="side">
     <h3>このランキングについて</h3>
     <p>YouTube上のボカロ動画について、前日から増えた再生数(日間再生数)の多い順に並べています。キャラクター別は、タイトル・タグ・概要欄の冒頭の言葉から自動で判定しています。</p>
     <dl><dt>集計日</dt><dd id="sDate">-</dd><dt>掲載数</dt><dd id="sCount">-</dd></dl>
     <div id="sNote" class="note" hidden></div>
+  </div>
+  <section class="card" id="hot"></section>
+  <div id="topchars" style="display:grid;gap:16px"></div>
   </aside>
 </div>
 <footer>
@@ -121,6 +140,53 @@ function pubDate(iso){
 const catName=id=>id==="all"?"総合":(groups.flatMap(g=>g.characters).find(c=>c.id===id)||{name:"総合"}).name;
 const ids=()=>(data.rankings[cat]||[]);
 
+function selectCat(id){
+  cat=id;
+  history.replaceState(null,"",id==="all"?location.pathname+location.search:"#"+id);
+  renderNav();showInfo();render();
+  window.scrollTo({top:0});
+}
+
+const ytUrl=id=>/^[\w-]{11}$/.test(id)?"https://www.youtube.com/watch?v="+id:"#";
+function miniItem(rank,id,v,sub){
+  const a=el("a","mini");a.href=ytUrl(id);a.target="_blank";a.rel="noopener noreferrer";
+  const th=el("span","mthumb");
+  if((v.thumbnail||"").startsWith("https://")){const im=new Image();im.src=v.thumbnail;im.alt="";im.loading="lazy";th.append(im)}
+  const tx=el("span","mtext");tx.append(el("span","mtitle",v.title||""),el("span","msub",sub));
+  a.append(el("span","mrank "+(rank<=3?"r"+rank:""),String(rank)),th,tx);
+  return a;
+}
+
+// 急上昇: 集計日の終わりから48時間以内に投稿された動画を、日間再生数の多い順に5件
+function renderHot(){
+  const box=$("#hot");box.replaceChildren();
+  const end=new Date(data.date+"T00:00:00+09:00").getTime()+864e5,from=end-2*864e5;
+  const pool=cat==="all"?Object.keys(data.videos):ids();
+  const list=pool.filter(id=>data.videos[id]).map(id=>[id,data.videos[id]])
+    .filter(([,v])=>{const t=new Date(v.published_at).getTime();return t>=from&&t<=end})
+    .sort((a,b)=>b[1].daily_views-a[1].daily_views).slice(0,5);
+  box.append(el("h3","","急上昇"),el("p","msub","直近48時間に投稿された動画("+catName(cat)+")"));
+  if(!list.length){box.append(el("p","msub","該当する動画はありません"));return}
+  list.forEach(([id,v],i)=>box.append(miniItem(i+1,id,v,"▲ "+v.daily_views.toLocaleString("ja-JP")+" 再生/日")));
+}
+
+// キャラクター別TOP3: 表示中以外で、日間再生数の合計が大きい3キャラクター
+function renderTopChars(){
+  const box=$("#topchars");box.replaceChildren();
+  const ranked=groups.flatMap(g=>g.characters).filter(c=>c.id!==cat).map(c=>{
+    const list=(data.rankings[c.id]||[]).filter(id=>data.videos[id]);
+    return {c,list,sum:list.reduce((t,id)=>t+data.videos[id].daily_views,0)};
+  }).filter(x=>x.list.length).sort((a,b)=>b.sum-a.sum).slice(0,3);
+  for(const {c,list} of ranked){
+    const card=el("section","card");
+    card.append(el("p","ctag","キャラクター"),el("h3","",c.name));
+    list.slice(0,3).forEach((id,i)=>card.append(miniItem(i+1,id,data.videos[id],data.videos[id].channel||"")));
+    const more=el("button","more","このキャラクターのランキングをもっと見る");
+    more.type="button";more.addEventListener("click",()=>selectCat(c.id));
+    card.append(more);box.append(card);
+  }
+}
+
 function renderNav(){
   const nav=$("#nav");nav.replaceChildren();
   const add=(id,name,parent)=>{
@@ -130,7 +196,7 @@ function renderNav(){
     b.setAttribute("aria-current",String(id===cat));
     b.append(el("span","",name));
     if(id!=="all")b.append(el("span","n",String(n)));
-    b.addEventListener("click",()=>{cat=id;history.replaceState(null,"",id==="all"?location.pathname+location.search:"#"+id);renderNav();showInfo();render()});
+    b.addEventListener("click",()=>selectCat(id));
     parent.append(b);
   };
   add("all","総合",nav);
@@ -185,6 +251,7 @@ function showInfo(){
     const o=document.createElement("option");o.value=data.date;o.textContent=data.date.replace(/-/g,"/");s.prepend(o);
   }
   s.value=data.date;
+  renderHot();renderTopChars();
 }
 
 async function load(date){
