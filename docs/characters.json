@@ -1,0 +1,46 @@
+{
+  "groups": [
+    {
+      "name": "クリプトン系",
+      "characters": [
+        {"id": "miku", "name": "初音ミク", "keywords": ["初音ミク", "hatsune miku", "miku", "ミク"]},
+        {"id": "rin-len", "name": "鏡音リン・レン", "keywords": ["鏡音", "kagamine"]},
+        {"id": "luka", "name": "巡音ルカ", "keywords": ["巡音", "megurine"]},
+        {"id": "meiko", "name": "MEIKO", "keywords": ["meiko"]},
+        {"id": "kaito", "name": "KAITO", "keywords": ["kaito"]}
+      ]
+    },
+    {
+      "name": "その他 歌声合成ソフトウェア",
+      "characters": [
+        {"id": "yuki", "name": "歌愛ユキ", "keywords": ["歌愛ユキ", "kaai yuki"]},
+        {"id": "gumi", "name": "GUMI", "keywords": ["gumi", "megpoid", "メグッポイド"]},
+        {"id": "gakupo", "name": "がくっぽいど", "keywords": ["がくっぽいど", "gackpoid", "神威がくぽ", "gakupo"]},
+        {"id": "vflower", "name": "v flower", "keywords": ["v flower", "vflower", "v-flower", "v4 flower", "v4flower"]},
+        {"id": "teto", "name": "重音テト", "keywords": ["重音テト", "kasane teto"]},
+        {"id": "una", "name": "音街ウナ", "keywords": ["音街ウナ", "otomachi una"]},
+        {"id": "moka", "name": "宮舞モカ", "keywords": ["宮舞モカ", "miyamai moca", "miyamai moka"]},
+        {"id": "chifuyu", "name": "花隈千冬", "keywords": ["花隈千冬", "hanakuma chifuyu"]},
+        {"id": "karin", "name": "夏色花梨", "keywords": ["夏色花梨", "natsuiro karin"]},
+        {"id": "rikka", "name": "小春六花", "keywords": ["小春六花", "koharu rikka"]},
+        {"id": "kafu", "name": "可不", "keywords": ["可不", "kafu"]},
+        {"id": "sasara", "name": "さとうささら", "keywords": ["さとうささら", "satou sasara", "sato sasara"]},
+        {"id": "rei", "name": "足立レイ", "keywords": ["足立レイ", "adachi rei"]}
+      ]
+    },
+    {
+      "name": "VOICEROID系",
+      "characters": [
+        {"id": "yukari", "name": "結月ゆかり", "keywords": ["結月ゆかり", "yuzuki yukari"]},
+        {"id": "akane", "name": "琴葉茜", "keywords": ["琴葉茜", "kotonoha akane"]},
+        {"id": "aoi", "name": "琴葉葵", "keywords": ["琴葉葵", "kotonoha aoi"]},
+        {"id": "zunko", "name": "東北ずん子", "keywords": ["東北ずん子", "tohoku zunko"]},
+        {"id": "zundamon", "name": "ずんだもん", "keywords": ["ずんだもん", "zundamon"]},
+        {"id": "akari", "name": "紲星あかり", "keywords": ["紲星あかり", "kizuna akari"]},
+        {"id": "seika", "name": "京町セイカ", "keywords": ["京町セイカ", "kyomachi seika"]},
+        {"id": "metan", "name": "四国めたん", "keywords": ["四国めたん", "shikoku metan"]},
+        {"id": "tsuina", "name": "ついなちゃん", "keywords": ["ついなちゃん", "tsuina"]}
+      ]
+    }
+  ]
+}
