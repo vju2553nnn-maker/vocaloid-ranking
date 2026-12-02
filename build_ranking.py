@@ -3,11 +3,11 @@
 
 出力:
     docs/data/latest.json         最新のランキング
-    docs/data/YYYY-MM-DD.json     日付別のランキング(過去分も残る)
+    docs/data/YYYY-MM-DD.json     日付別のランキング(直近 --keep-days 日分だけ残す)
     docs/data/index.json          利用可能な日付の一覧
 
 使い方:
-    python build_ranking.py [--top 100] [--out docs/data]
+    python build_ranking.py [--top 100] [--out docs/data] [--keep-days 28]
 """
 import argparse
 import json
@@ -23,6 +23,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", type=int, default=100)
     ap.add_argument("--out", default="docs/data")
+    ap.add_argument("--keep-days", type=int, default=28,
+                    help="日付別JSONを残す日数(YouTube API規約の30日ルールに余裕を持たせて28日)")
     args = ap.parse_args()
 
     conn = sqlite3.connect(DB_PATH)
@@ -80,6 +82,14 @@ def main():
         with open(os.path.join(args.out, name), "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
 
+    # YouTube API の規約(取得データは30日以内に更新または削除)に合わせ、古い日付別JSONを削除する
+    cutoff = (latest_d - timedelta(days=args.keep_days)).isoformat()
+    removed = 0
+    for f in os.listdir(args.out):
+        if f.endswith(".json") and f[0].isdigit() and f[:-5] < cutoff:
+            os.remove(os.path.join(args.out, f))
+            removed += 1
+
     dates = sorted(
         f[:-5] for f in os.listdir(args.out)
         if f.endswith(".json") and f[0].isdigit()
@@ -87,7 +97,7 @@ def main():
     with open(os.path.join(args.out, "index.json"), "w", encoding="utf-8") as f:
         json.dump({"dates": dates}, f, ensure_ascii=False)
 
-    print(f"{prev} → {latest}: 上位 {len(items)} 件を {args.out} に出力")
+    print(f"{prev} → {latest}: 上位 {len(items)} 件を {args.out} に出力(古いJSONを {removed} 件削除)")
 
 
 if __name__ == "__main__":
