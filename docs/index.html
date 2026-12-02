@@ -32,7 +32,20 @@ header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;
 .glist.closed{display:none}
 .grp:focus-visible{outline:2px solid #2f6fd0;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.grp .arrow{transition:none}}
-h1{display:inline-block;margin:0 12px 0 0;font-size:20px}
+h1{margin:0 0 10px;font-size:20px}
+.tabrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.ptab{background:#fff;border:1px solid #d6d6d6}
+.itemwrap{position:relative}
+.itemwrap .item{padding-right:44px}
+.star{position:absolute;right:2px;top:8px;width:36px;height:36px;border:0;border-radius:50%;background:none;font-size:20px;line-height:1;cursor:pointer;color:#bbb}
+.star:hover{background:#ebebeb}
+.star[aria-pressed=true]{color:#e6a100}
+.star:focus-visible,.ptab:focus-visible{outline:2px solid #2f6fd0;outline-offset:2px}
+.rankc{display:flex;flex-direction:column;align-items:flex-end;justify-content:center}
+.delta{margin-top:-2px;font-size:11px;font-weight:700;line-height:1.4}
+.d-up{color:#d9392f}.d-down{color:#2b7bd6}.d-same{color:#aaa}.d-in{color:#e0403a}
+.d-new{color:#fff;background:#e0403a;border-radius:3px;padding:0 4px}
+.legend{margin:10px 0 0;font-size:11px;color:var(--sub)}
 .tab{border:0;border-radius:18px;background:#e6e6e6;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer}
 .tab[aria-pressed=true]{background:#252525;color:#fff}
 .sub{display:flex;align-items:center;justify-content:space-between;margin:22px 0 6px}
@@ -100,11 +113,19 @@ footer p{margin:0 0 6px}footer a{color:#2f6fd0}
   <nav class="nav" id="nav" aria-label="ランキングの種類"></nav>
   <main>
     <h1>ランキング</h1>
-    <button class="tab" data-tab="all" aria-pressed="true">すべて</button>
-    <button class="tab" data-tab="new" aria-pressed="false">新着(7日以内)</button>
+    <div class="tabrow" role="group" aria-label="集計期間">
+      <button class="tab ptab" data-period="daily" aria-pressed="true">日間</button>
+      <button class="tab ptab" data-period="weekly" aria-pressed="false">週間</button>
+      <button class="tab ptab" data-period="monthly" aria-pressed="false">月間</button>
+    </div>
+    <div class="tabrow" role="group" aria-label="表示する動画">
+      <button class="tab" data-tab="all" aria-pressed="true">すべて</button>
+      <button class="tab" data-tab="new" aria-pressed="false">新曲(7日以内)</button>
+      <button class="tab" data-tab="fav" aria-pressed="false">★ お気に入り</button>
+    </div>
     <div class="sub">
       <h2 id="heading">総合 日間再生数</h2>
-      <label>集計日<select id="date" aria-label="集計日"></select></label>
+      <label id="dateLabel">集計日<select id="date" aria-label="集計日"></select></label>
     </div>
     <div id="demo" class="note" hidden>ランキングデータ(data/latest.json)がまだないため、サンプルを表示しています。</div>
     <div id="list"></div>
@@ -112,9 +133,10 @@ footer p{margin:0 0 6px}footer a{color:#2f6fd0}
   <aside class="right">
   <div class="side">
     <h3>このランキングについて</h3>
-    <p>YouTube上のボカロ動画について、前日から増えた再生数(日間再生数)の多い順に並べています。キャラクター別は、タイトル・タグ・概要欄の冒頭の言葉から自動で判定しています。</p>
+    <p>YouTube上のボカロ動画について、増えた再生数の多い順に並べています。日間・週間・月間を切り替えられます。「新曲」は、投稿から7日以内の動画だけの順位です。キャラクター別は、タイトル・タグ・概要欄の冒頭の言葉から自動で判定しています。</p>
     <dl><dt>集計日</dt><dd id="sDate">-</dd><dt>掲載数</dt><dd id="sCount">-</dd></dl>
     <div id="sNote" class="note" hidden></div>
+    <p id="legend" class="legend" hidden>▲▼は前日からの順位の変動です。NEWは前日以降に投稿された動画、INは前日は圏外だった動画です。</p>
   </div>
   <section class="card" id="hot"></section>
   <div id="topchars" style="display:grid;gap:16px"></div>
@@ -139,8 +161,17 @@ const SAMPLE={date:"2026-12-02",span_days:1,
   s3:{title:"【サンプル】オリジナル曲 その3 feat. GUMI",channel:"サンプルP3",published_at:"2026-10-02T09:00:00Z",total_views:1920000,daily_views:20350},
   s4:{title:"【サンプル】オリジナル曲 その4 feat. 可不",channel:"サンプルP4",published_at:"2026-12-01T09:00:00Z",total_views:9800,daily_views:8100},
   s5:{title:"【サンプル】オリジナル曲 その5 feat. 鏡音リン",channel:"サンプルP5",published_at:"2026-09-15T09:00:00Z",total_views:5300,daily_views:640}},
- rankings:{all:["s1","s2","s3","s4","s5"],miku:["s1"],teto:["s2"],gumi:["s3"],kafu:["s4"],"rin-len":["s5"]}};
-let data=SAMPLE, tab="all", cat="all", groups=[];
+ rankings:{all:["s1","s2","s3","s4","s5"],miku:["s1"],teto:["s2"],gumi:["s3"],kafu:["s4"],"rin-len":["s5"]},
+ rankings_new:{all:["s1","s2","s4"],miku:["s1"],teto:["s2"],kafu:["s4"]}};
+let data=SAMPLE, tab="all", cat="all", groups=[], period="daily", dates=[], prevRank=null, prevDate=null;
+const PNAME={daily:"日間",weekly:"週間",monthly:"月間"}, UNIT={daily:"日",weekly:"週",monthly:"月"};
+const gainOf=v=>v.period_views??v.daily_views??0;
+// お気に入り: 動画IDだけをこのブラウザ(localStorage)に保存する。サーバーへは送らない。
+const FAVKEY="vocaloid_favs";
+let favs=[];
+try{favs=JSON.parse(localStorage.getItem(FAVKEY)||"[]").filter(x=>/^[\w-]{11}$/.test(x))}catch(e){}
+const saveFavs=()=>{try{localStorage.setItem(FAVKEY,JSON.stringify(favs.slice(0,200)))}catch(e){}};
+let pool={},poolReady=false;
 
 const fmt=n=>n>=1e4?(n/1e4).toFixed(1).replace(/\.0$/,"")+"万":n.toLocaleString("ja-JP");
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -152,9 +183,14 @@ function pubDate(iso){
     :el("span","",d.toLocaleDateString("ja-JP",{timeZone:"Asia/Tokyo"}));
 }
 const catName=id=>id==="all"?"総合":(groups.flatMap(g=>g.characters).find(c=>c.id===id)||{name:"総合"}).name;
-const ids=()=>(data.rankings[cat]||[]);
+const ids=()=>tab==="new"?((data.rankings_new||{})[cat]||[]):(data.rankings[cat]||[]);
 
+function setTab(t){
+  tab=t;
+  document.querySelectorAll(".tab[data-tab]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.tab===t)));
+}
 function selectCat(id){
+  if(tab==="fav")setTab("all");
   cat=id;
   history.replaceState(null,"",id==="all"?location.pathname+location.search:"#"+id);
   renderNav();showInfo();render();
@@ -174,14 +210,15 @@ function miniItem(rank,id,v,sub){
 // 急上昇: 集計日の終わりから48時間以内に投稿された動画を、日間再生数の多い順に5件
 function renderHot(){
   const box=$("#hot");box.replaceChildren();
+  if(!data.date)return;
   const end=new Date(data.date+"T00:00:00+09:00").getTime()+864e5,from=end-2*864e5;
   const pool=cat==="all"?Object.keys(data.videos):ids();
   const list=pool.filter(id=>data.videos[id]).map(id=>[id,data.videos[id]])
     .filter(([,v])=>{const t=new Date(v.published_at).getTime();return t>=from&&t<=end})
-    .sort((a,b)=>b[1].daily_views-a[1].daily_views).slice(0,5);
+    .sort((a,b)=>gainOf(b[1])-gainOf(a[1])).slice(0,5);
   box.append(el("h3","","急上昇"),el("p","msub","直近48時間に投稿された動画("+catName(cat)+")"));
   if(!list.length){box.append(el("p","msub","該当する動画はありません"));return}
-  list.forEach(([id,v],i)=>box.append(miniItem(i+1,id,v,"▲ "+v.daily_views.toLocaleString("ja-JP")+" 再生/日")));
+  list.forEach(([id,v],i)=>box.append(miniItem(i+1,id,v,"▲ "+gainOf(v).toLocaleString("ja-JP")+" 再生/"+UNIT[period])));
 }
 
 // キャラクター別TOP3: 表示中以外で、日間再生数の合計が大きい3キャラクター
@@ -189,7 +226,7 @@ function renderTopChars(){
   const box=$("#topchars");box.replaceChildren();
   const ranked=groups.flatMap(g=>g.characters).filter(c=>c.id!==cat).map(c=>{
     const list=(data.rankings[c.id]||[]).filter(id=>data.videos[id]);
-    return {c,list,sum:list.reduce((t,id)=>t+data.videos[id].daily_views,0)};
+    return {c,list,sum:list.reduce((t,id)=>t+gainOf(data.videos[id]),0)};
   }).filter(x=>x.list.length).sort((a,b)=>b.sum-a.sum).slice(0,3);
   for(const {c,list} of ranked){
     const card=el("section","card");
@@ -239,60 +276,150 @@ function renderNav(){
   });
 }
 
-function render(){
-  const list=$("#list"),q=$("#q").value.trim().toLowerCase(),weekAgo=Date.now()-7*864e5;
-  list.replaceChildren();
-  const rows=ids().map((id,i)=>({id,rank:i+1,v:data.videos[id]})).filter(x=>x.v);
-  const items=rows.filter(({v})=>(tab==="all"||new Date(v.published_at)>weekAgo)
-    &&(!q||((v.title||"")+" "+(v.channel||"")).toLowerCase().includes(q)));
-  if(!items.length){list.append(el("p","empty",rows.length?"該当する動画がありません":"この日の「"+catName(cat)+"」の動画はまだありません"));return}
-  items.forEach(({id,rank,v},i)=>{
-    const r=tab==="all"?rank:i+1;
-    const a=el("a","item");
-    a.href=/^[\w-]{11}$/.test(id)?"https://www.youtube.com/watch?v="+id:"#";
-    a.target="_blank";a.rel="noopener noreferrer";
+function isoJst(offsetDays){return new Date(new Date(data.date+"T00:00:00+09:00").getTime()+offsetDays*864e5).toISOString().slice(0,19)+"Z"}
 
-    const rk=el("div","rank "+(r<=3?"r"+r:""));
-    rk.innerHTML='<svg class="crown"><use href="#crown"/></svg>';
-    rk.append(String(r));
+// 前日のランキングとの順位の違い(日間・「すべて」のときだけ)
+function calcDelta(id,rank,v){
+  if(period!=="daily"||tab!=="all"||!prevRank||!prevRank[cat])return null;
+  const pos=prevRank[cat].indexOf(id);
+  if(pos<0)return (v.published_at||"")>=isoJst(-1)?["NEW","d-new"]:["IN","d-in"];
+  const d=pos-(rank-1);
+  return d>0?["▲"+d,"d-up"]:d<0?["▼"+(-d),"d-down"]:["–","d-same"];
+}
 
-    const th=el("div","thumb");
-    if((v.thumbnail||"").startsWith("https://")){const im=new Image();im.src=v.thumbnail;im.alt="";im.loading="lazy";th.append(im)}
+function makeItem(id,r,v,o){
+  const wrap=el("div","itemwrap");
+  const a=el("a","item");
+  a.href=ytUrl(id);a.target="_blank";a.rel="noopener noreferrer";
 
-    const info=el("div");
-    info.append(el("div","title",v.title||""));
-    const meta=el("div","meta");
-    meta.append(pubDate(v.published_at),el("span","","▶ "+fmt(v.total_views)),el("span","gain","▲ "+v.daily_views.toLocaleString("ja-JP")+" 再生/日"));
+  const col=el("div","rankc");
+  const rk=el("div","rank "+(r<=3?"r"+r:""));
+  rk.innerHTML='<svg class="crown"><use href="#crown"/></svg>';
+  rk.append(String(r));
+  col.append(rk);
+  if(o.delta)col.append(el("span","delta "+o.delta[1],o.delta[0]));
+
+  const th=el("div","thumb");
+  if((v.thumbnail||"").startsWith("https://")){const im=new Image();im.src=v.thumbnail;im.alt="";im.loading="lazy";th.append(im)}
+
+  const info=el("div");
+  info.append(el("div","title",v.title||"(いまのランキング圏外の動画)"));
+  const meta=el("div","meta");
+  meta.append(pubDate(v.published_at));
+  if(v.total_views!=null)meta.append(el("span","","▶ "+fmt(v.total_views)));
+  const g=v.period_views??v.daily_views;
+  if(g!=null)meta.append(el("span","gain","▲ "+g.toLocaleString("ja-JP")+" 再生/"+(o.unit||UNIT[period])));
+  info.append(meta);
+  if(v.channel){
     const up=el("div","up"),av=el("span","av",(v.channel||"?").slice(0,1));
     av.style.background="hsl("+hue(v.channel)+",45%,60%)";
-    up.append(av,el("span","",v.channel||""));
-    info.append(meta,up);
+    up.append(av,el("span","",v.channel));
+    info.append(up);
+  }
+  a.append(col,th,info);
+  wrap.append(a);
 
-    a.append(rk,th,info);list.append(a);
+  if(/^[\w-]{11}$/.test(id)){
+    const st=el("button","star");st.type="button";
+    const paint=()=>{const on=favs.includes(id);st.textContent=on?"★":"☆";st.setAttribute("aria-pressed",String(on));st.setAttribute("aria-label",on?"お気に入りから外す":"お気に入りに追加")};
+    paint();
+    st.addEventListener("click",()=>{
+      const i=favs.indexOf(id);
+      if(i>=0)favs.splice(i,1);else favs.unshift(id);
+      saveFavs();
+      if(tab==="fav")render();else paint();
+    });
+    wrap.append(st);
+  }
+  return wrap;
+}
+
+// お気に入りの動画の情報を、日間・週間・月間のデータから集める(IDだけ保存しているため)
+async function ensurePool(){
+  if(poolReady)return;
+  poolReady=true;
+  const names=["monthly","weekly","latest"];
+  const res=await Promise.allSettled(names.map(n=>fetch("data/"+n+".json",{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject())));
+  res.forEach((r,i)=>{
+    if(r.status!=="fulfilled")return;
+    const unit=names[i]==="latest"?"日":names[i]==="weekly"?"週":"月";
+    for(const [id,v] of Object.entries(r.value.videos||{}))pool[id]={...v,_unit:unit};
   });
+}
+function favView(id){
+  const cur=data.videos&&data.videos[id];
+  if(cur)return {v:cur,unit:UNIT[period]};
+  const p=pool[id];
+  return p?{v:p,unit:p._unit}:{v:{},unit:""};
+}
+
+function renderFav(){
+  const list=$("#list"),q=$("#q").value.trim().toLowerCase();
+  list.replaceChildren();
+  if(!poolReady)ensurePool().then(()=>{if(tab==="fav")renderFav()});
+  if(!favs.length){list.append(el("p","empty","動画の右にある ☆ を押すと、ここに保存されます。(このブラウザの中だけに保存され、送信はされません)"));return}
+  const items=favs.map((id,i)=>({id,i,...favView(id)}))
+    .filter(x=>!q||((x.v.title||"")+" "+(x.v.channel||"")).toLowerCase().includes(q));
+  if(!items.length){list.append(el("p","empty","該当する動画がありません"));return}
+  items.forEach(x=>list.append(makeItem(x.id,x.i+1,x.v,{unit:x.unit})));
+}
+
+function render(){
+  if(tab==="fav"){renderFav();return}
+  const list=$("#list"),q=$("#q").value.trim().toLowerCase();
+  list.replaceChildren();
+  if(data.empty){list.append(el("p","empty",PNAME[period]+"ランキングは、毎日の記録がたまると表示されます。まだ作られていません。"));return}
+  const rows=ids().map((id,i)=>({id,rank:i+1,v:data.videos[id]})).filter(x=>x.v);
+  const items=rows.filter(({v})=>!q||((v.title||"")+" "+(v.channel||"")).toLowerCase().includes(q));
+  if(!items.length){
+    list.append(el("p","empty",rows.length?"該当する動画がありません"
+      :tab==="new"?"この「"+catName(cat)+"」の新曲はまだありません":"この日の「"+catName(cat)+"」の動画はまだありません"));
+    return;
+  }
+  items.forEach(({id,rank,v})=>list.append(makeItem(id,rank,v,{unit:UNIT[period],delta:calcDelta(id,rank,v)})));
 }
 
 function showInfo(){
-  $("#heading").textContent=catName(cat)+" 日間再生数";
-  $("#sDate").textContent=data.date.replace(/-/g,"/");
-  $("#sCount").textContent=ids().length+"件";
+  const ymd=d=>(d||"").replace(/-/g,"/");
+  $("#heading").textContent=tab==="fav"?"お気に入り":catName(cat)+" "+PNAME[period]+"再生数"+(tab==="new"?"(新曲)":"");
+  $("#sDate").textContent=data.empty?"-":(period==="daily"?ymd(data.date):ymd(data.period_start)+"〜"+ymd(data.period_end));
+  document.querySelector("#sDate").previousElementSibling.textContent=period==="daily"?"集計日":"集計期間";
+  $("#sCount").textContent=(data.empty?0:ids().length)+"件";
+  $("#dateLabel").hidden=period!=="daily";
+  $("#legend").hidden=!(period==="daily"&&tab==="all"&&prevRank);
   const n=$("#sNote");
-  n.hidden=!(data.span_days>1);
-  if(!n.hidden)n.textContent="記録の欠けた日があるため、"+data.span_days+"日分の差分です。";
-  const s=$("#date");
-  if(![...s.options].some(o=>o.value===data.date)){
-    const o=document.createElement("option");o.value=data.date;o.textContent=data.date.replace(/-/g,"/");s.prepend(o);
+  let msg="";
+  if(period==="daily"&&data.span_days>1)msg="記録の欠けた日があるため、"+data.span_days+"日分の差分です。";
+  if(period!=="daily"&&data.period_days<data.target_days)msg="記録が"+data.period_days+"日分しかないため、"+data.period_days+"日間の集計です。";
+  n.hidden=!msg;n.textContent=msg;
+  if(period==="daily"&&data.date){
+    const s=$("#date");
+    if(![...s.options].some(o=>o.value===data.date)){
+      const o=document.createElement("option");o.value=data.date;o.textContent=data.date.replace(/-/g,"/");s.prepend(o);
+    }
+    s.value=data.date;
   }
-  s.value=data.date;
   renderHot();renderTopChars();
 }
 
 async function load(date){
+  prevRank=null;
   try{
-    const res=await fetch("data/"+(date||"latest")+".json",{cache:"no-cache"});
+    const res=await fetch("data/"+(period==="daily"?(date||"latest"):period)+".json",{cache:"no-cache"});
     if(!res.ok)throw new Error(res.status);
     data=await res.json();$("#demo").hidden=true;
-  }catch(e){data=SAMPLE;$("#demo").hidden=false}
+  }catch(e){
+    if(period==="daily"){data=SAMPLE;$("#demo").hidden=false}
+    else{data={date:"",videos:{},rankings:{},rankings_new:{},empty:true};$("#demo").hidden=true}
+  }
+  // 前日のランキングを読み込んで、順位の変動を出せるようにする
+  if(period==="daily"&&$("#demo").hidden&&data.date){
+    const i=dates.indexOf(data.date);
+    prevDate=i>0?dates[i-1]:null;
+    if(prevDate){
+      try{const r=await fetch("data/"+prevDate+".json",{cache:"no-cache"});if(r.ok)prevRank=(await r.json()).rankings}catch(e){}
+    }
+  }
   renderNav();showInfo();render();
 }
 
@@ -305,7 +432,7 @@ async function init(){
   if(groups.some(g=>g.characters.some(c=>c.id===h)))cat=h;
   try{
     const res=await fetch("data/index.json",{cache:"no-cache"});
-    const {dates}=await res.json();
+    dates=(await res.json()).dates||[];
     for(const d of dates.slice().reverse()){
       const o=document.createElement("option");o.value=d;o.textContent=d.replace(/-/g,"/");$("#date").append(o);
     }
@@ -315,10 +442,15 @@ async function init(){
 
 $("#date").addEventListener("change",e=>load(e.target.value));
 $("#q").addEventListener("input",render);
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
-  tab=b.dataset.tab;
-  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
-  render();
+document.querySelectorAll(".tab[data-tab]").forEach(b=>b.addEventListener("click",()=>{
+  setTab(b.dataset.tab);
+  showInfo();render();
+}));
+document.querySelectorAll(".ptab").forEach(b=>b.addEventListener("click",()=>{
+  period=b.dataset.period;
+  document.querySelectorAll(".ptab").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  if(tab==="fav")setTab("all");
+  load();
 }));
 // コメント欄(giscus)。下の4つの値を https://giscus.app/ja で調べて入れると表示される。空のままなら非表示。
 const GISCUS={repo:"vju2553nnn-maker/vocaloid-ranking",repoId:"",category:"",categoryId:""};
