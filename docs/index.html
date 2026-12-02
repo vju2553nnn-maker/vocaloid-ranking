@@ -25,6 +25,13 @@ header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;
 .cat .n{font-size:11px;color:var(--sub)}
 .cat[aria-current=true] .n{color:#bbb}
 .cat.zero{color:#aaa}
+.grp{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:14px;border:0;border-radius:6px;background:none;padding:7px 10px;font:inherit;font-size:12px;font-weight:700;color:#666;text-align:left;cursor:pointer}
+.grp:hover{background:#ebebeb}
+.grp .arrow{font-size:12px;transition:transform .15s}
+.grp[aria-expanded=false] .arrow{transform:rotate(-90deg)}
+.glist.closed{display:none}
+.grp:focus-visible{outline:2px solid #2f6fd0;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.grp .arrow{transition:none}}
 h1{display:inline-block;margin:0 12px 0 0;font-size:20px}
 .tab{border:0;border-radius:18px;background:#e6e6e6;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer}
 .tab[aria-pressed=true]{background:#252525;color:#fff}
@@ -74,6 +81,8 @@ footer p{margin:0 0 6px}footer a{color:#2f6fd0}
   .wrap{grid-template-columns:1fr;padding:12px;gap:12px}
   .nav{position:static;max-height:none;overflow-x:auto;overflow-y:visible;display:flex;gap:6px;padding:0 0 6px;white-space:nowrap}
   .nav h3{display:none}
+  .grp{display:none}
+  .glist,.glist.closed{display:contents}
   .cat{width:auto;flex:none;background:#e6e6e6;border-radius:16px;padding:6px 12px}
   .cat .n{display:none}
   .item{grid-template-columns:44px 104px minmax(0,1fr);gap:8px}.thumb{width:104px}.rank{font-size:22px}.rank .crown{width:12px;height:12px;margin-top:16px}.title{font-size:13px}
@@ -192,6 +201,7 @@ function renderTopChars(){
   }
 }
 
+const openGroups=new Set();
 function renderNav(){
   const nav=$("#nav");nav.replaceChildren();
   const add=(id,name,parent)=>{
@@ -204,11 +214,29 @@ function renderNav(){
     b.addEventListener("click",()=>selectCat(id));
     parent.append(b);
   };
+  const ex=el("a","cat","おすすめ交換♩");
+  ex.href="osusume.html";ex.style.textDecoration="none";ex.style.fontWeight="700";ex.style.color="#008a8a";
+  nav.append(ex);
   add("all","総合",nav);
-  for(const g of groups){
-    nav.append(el("h3","",g.name));
-    for(const c of g.characters)add(c.id,c.name,nav);
-  }
+  groups.forEach((g,gi)=>{
+    if(g.characters.some(c=>c.id===cat))openGroups.add(gi);
+    const isOpen=openGroups.has(gi);
+    const h=el("button","grp");
+    h.type="button";h.id="grp"+gi;
+    h.setAttribute("aria-expanded",String(isOpen));
+    h.setAttribute("aria-controls","glist"+gi);
+    h.append(el("span","",g.name),el("span","arrow","▾"));
+    const list=el("div","glist"+(isOpen?"":" closed"));
+    list.id="glist"+gi;
+    h.addEventListener("click",()=>{
+      const o=!openGroups.has(gi);
+      o?openGroups.add(gi):openGroups.delete(gi);
+      h.setAttribute("aria-expanded",String(o));
+      list.classList.toggle("closed",!o);
+    });
+    for(const c of g.characters)add(c.id,c.name,list);
+    nav.append(h,list);
+  });
 }
 
 function render(){
@@ -293,7 +321,7 @@ document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
   render();
 }));
 // コメント欄(giscus)。下の4つの値を https://giscus.app/ja で調べて入れると表示される。空のままなら非表示。
-const GISCUS={repo:"vju2553nnn-maker/vocaloid-ranking",repoId:"R_kgDOWEEe2g",category:"チャット",categoryId:"DIC_kwDOWEEe2s4DMfFy"};
+const GISCUS={repo:"vju2553nnn-maker/vocaloid-ranking",repoId:"",category:"",categoryId:""};
 function initChat(){
   if(!GISCUS.repoId||!GISCUS.categoryId||!matchMedia("(min-width:1101px)").matches)return;
   $("#chat").hidden=false;
