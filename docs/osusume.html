@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>おすすめ交換 | ボカロランキング</title>
+<style>
+:root{--text:#252525;--sub:#8a8a8a;--line:#e6e6e6;--bg:#f6f6f6;--accent:#00a3a3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+.strip{height:24px;background:#252525}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;height:52px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line)}
+.logo{font-size:19px;font-weight:800;white-space:nowrap;color:inherit;text-decoration:none}
+.logo span{color:var(--accent)}
+header a.back{font-size:13px;color:#2f6fd0}
+main{max-width:720px;margin:0 auto;padding:24px 20px}
+h1{margin:0 0 4px;font-size:22px}
+.lead{margin:0 0 20px;color:#555}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:15px}
+label{display:block;margin:12px 0 4px;font-size:12px;font-weight:700;color:#555}
+input[type=url],input[type=text]{width:100%;height:40px;border:1px solid #d6d6d6;border-radius:6px;padding:0 12px;font:inherit}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #2f6fd0;outline-offset:2px}
+.count{font-size:11px;color:var(--sub);text-align:right}
+.consent{display:flex;gap:8px;align-items:flex-start;margin:14px 0 0;font-size:12px;font-weight:400;color:#555}
+.consent input{margin-top:3px}
+.send{display:block;width:100%;margin-top:16px;height:46px;border:0;border-radius:23px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.send:disabled{background:#bbb;cursor:not-allowed}
+.btn{border:0;border-radius:16px;background:#eee;padding:7px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:inherit;text-decoration:none;display:inline-block}
+.btn:hover{background:#e2e2e2}
+.msg{margin:12px 0 0;padding:8px 12px;border-radius:6px;background:#fff6dc;font-size:12px}
+.err{background:#fde8e6;color:#a1271f}
+.wait{display:flex;align-items:center;gap:12px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--accent);animation:p 1.2s ease-in-out infinite}
+@keyframes p{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.who{margin:0 0 6px;font-size:12px;color:var(--sub)}
+.said{margin:0 0 12px;padding:10px 14px;border-radius:8px;background:#f0fafa;font-size:15px;font-weight:700;word-break:break-word}
+.player{position:relative;aspect-ratio:16/9;background:#1c1c1c;border-radius:6px;overflow:hidden;display:grid;place-items:center}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.player .load{border:0;border-radius:22px;background:#fff;padding:10px 22px;font:inherit;font-weight:800;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.small{font-size:12px;color:#666}
+.small a{color:#2f6fd0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="strip"></div>
+<header>
+  <a class="logo" href="./">ボカロ<span>ランキング</span></a>
+  <a class="back" href="./">← ランキングへ戻る</a>
+</header>
+<main>
+  <h1>おすすめ交換♩</h1>
+  <p class="lead">好きなボカロ動画のリンクとひとことを送ると、同じころに送った誰かのおすすめ動画が届きます。</p>
+
+  <div id="setup" class="note msg" hidden>この機能はまだ準備中です。(運営者向け: このファイルの先頭付近にある SUPABASE_URL と SUPABASE_ANON_KEY を設定してください)</div>
+
+  <section class="card" id="formCard">
+    <h2>あなたのおすすめを送る</h2>
+    <form id="form" autocomplete="off">
+      <label for="url">YouTube または ニコニコ動画のリンク</label>
+      <input id="url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=… / https://www.nicovideo.jp/watch/sm…" required>
+      <label for="cm">ひとこと(60文字まで)</label>
+      <input id="cm" type="text" maxlength="60" placeholder="例: サビの転調がたまらない!" required>
+      <div class="count"><span id="cnt">0</span>/60</div>
+      <label class="consent"><input id="ok" type="checkbox">
+        <span>入力したリンクとひとことが、他の利用者に公開されることに同意します(24時間で自動的に削除されます)。個人情報は書かないでください。<a href="terms.html#osusume">詳しく</a></span></label>
+      <button id="send" class="send" type="submit" disabled>送信♩</button>
+    </form>
+    <p id="formErr" class="msg err" role="alert" hidden></p>
+  </section>
+
+  <section class="card" id="waitCard" hidden aria-live="polite">
+    <div class="wait"><span class="dot" aria-hidden="true"></span>
+      <div><strong>送信しました。お相手を探しています…</strong><br><span class="small" id="waitSub">最大3分お待ちください。このページを開いたままにしてください。</span></div></div>
+    <div class="row"><button class="btn" id="cancel" type="button">取り消す</button></div>
+  </section>
+
+  <section class="card" id="resCard" hidden aria-live="polite">
+    <h2 id="resTitle">届きました♩</h2>
+    <p class="who" id="resKind"></p>
+    <p class="said" id="resSaid"></p>
+    <div class="player" id="player"><button class="load" id="loadBtn" type="button">動画を表示する</button></div>
+    <div class="row">
+      <a class="btn" id="open" target="_blank" rel="noopener noreferrer">元のサイトで開く</a>
+      <button class="btn" id="report" type="button">不適切として通報</button>
+      <button class="btn" id="again" type="button">もう一度送る</button>
+    </div>
+    <p class="small" id="resNote" style="margin-bottom:0"></p>
+  </section>
+
+  <p class="small">このページは非公式のサービスです。動画の表示には各サイト(YouTube / ニコニコ動画)の公式の埋め込みプレイヤーを使い、「動画を表示する」を押すまで読み込みません。<a href="terms.html#osusume">利用上のルール</a></p>
+</main>
+
+<script>
+// ===== 設定(Supabaseの画面で確認した値を貼り付けます) =====
+const SUPABASE_URL = "https://lviggrdwdpviyxdytczi.supabase.co";       // 例: https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY = "sb_publishable_rbKnhy_r6gjdt7PD0Risyg_pVg1hEmw";  // Project Settings → API の「anon public」キー(公開しても問題のないキー)
+// ==========================================================
+
+const $ = s => document.querySelector(s);
+const WAIT_MS = 3 * 60 * 1000, POLL_MS = 3000;
+let session = null, myPostId = null, startedAt = 0, timer = null, shown = null;
+
+const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+if (!configured) { $("#setup").hidden = false; $("#send").disabled = true; }
+
+/* ---------- リンクの解析(IDだけを取り出す。動画のタイトル等は取得しない) ---------- */
+function parseVideo(raw) {
+  let u;
+  try { u = new URL(raw.trim()); } catch { return null; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const h = u.hostname.replace(/^www\.|^m\./, "");
+  let m;
+  if (h === "youtu.be") { m = u.pathname.match(/^\/([\w-]{11})$/); if (m) return { site: "youtube", id: m[1] }; }
+  if (h === "youtube.com" || h === "music.youtube.com") {
+    const v = u.searchParams.get("v");
+    if (u.pathname === "/watch" && /^[\w-]{11}$/.test(v || "")) return { site: "youtube", id: v };
+    m = u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})$/); if (m) return { site: "youtube", id: m[1] };
+  }
+  if (h === "nicovideo.jp") { m = u.pathname.match(/^\/watch\/((?:sm|nm|so)\d{1,12})$/); if (m) return { site: "niconico", id: m[1] }; }
+  if (h === "nico.ms") { m = u.pathname.match(/^\/((?:sm|nm|so)\d{1,12})$/); if (m) return { site: "niconico", id: m[1] }; }
+  return null;
+}
+const watchUrl = (s, id) => s === "youtube" ? "https://www.youtube.com/watch?v=" + id : "https://www.nicovideo.jp/watch/" + id;
+const embedUrl = (s, id) => s === "youtube" ? "https://www.youtube-nocookie.com/embed/" + id : "https://embed.nicovideo.jp/watch/" + id;
+
+/* ---------- Supabase(ライブラリなしで通信) ---------- */
+async function ensureSession() {
+  if (session && session.expires_at - 60 > Date.now() / 1000) return session;
+  try {
+    const s = JSON.parse(localStorage.getItem("osusume_session") || "null");
+    if (s && s.expires_at - 60 > Date.now() / 1000) return (session = s);
+  } catch {}
+  const r = await fetch(SUPABASE_URL + "/auth/v1/signup", {
+    method: "POST", headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: "{}"
+  });
+  if (!r.ok) throw new Error("auth");
+  const j = await r.json();
+  session = { access_token: j.access_token, expires_at: j.expires_at || Math.floor(Date.now() / 1000) + 3000 };
+  try { localStorage.setItem("osusume_session", JSON.stringify(session)); } catch {}
+  return session;
+}
+async function rpc(name, args) {
+  const s = await ensureSession();
+  const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + s.access_token, "Content-Type": "application/json" },
+    body: JSON.stringify(args)
+  });
+  const t = await r.text();
+  if (!r.ok) { let m = ""; try { m = JSON.parse(t).message || ""; } catch {} const e = new Error(m || "http" + r.status); throw e; }
+  return t ? JSON.parse(t) : null;
+}
+const ERR = {
+  bad_comment: "ひとことを確認してください(1〜60文字。リンクやメールアドレスは書けません)。",
+  rate_limited: "送信が続いています。1分ほど待ってからもう一度お試しください。",
+  bad_video: "動画のリンクを確認してください。",
+  auth: "接続できませんでした。しばらくしてからもう一度お試しください。"
+};
+function showErr(e) {
+  const k = Object.keys(ERR).find(k => String(e.message).includes(k));
+  const p = $("#formErr"); p.textContent = ERR[k] || "送信できませんでした。しばらくしてからもう一度お試しください。"; p.hidden = false;
+}
+
+/* ---------- 画面の切り替え ---------- */
+function view(name) {
+  $("#formCard").hidden = name !== "form";
+  $("#waitCard").hidden = name !== "wait";
+  $("#resCard").hidden = name !== "res";
+}
+$("#cm").addEventListener("input", () => { $("#cnt").textContent = $("#cm").value.length; });
+$("#ok").addEventListener("change", () => { $("#send").disabled = !configured || !$("#ok").checked; });
+
+$("#form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  $("#formErr").hidden = true;
+  const v = parseVideo($("#url").value);
+  if (!v) { showErr(new Error("bad_video")); return; }
+  const c = $("#cm").value.trim();
+  if (!c) { showErr(new Error("bad_comment")); return; }
+  $("#send").disabled = true;
+  try {
+    const r = await rpc("submit_post", { p_site: v.site, p_video_id: v.id, p_comment: c });
+    myPostId = r.post_id;
+    if (r.status === "matched") return showResult(r);
+    startedAt = Date.now(); view("wait"); poll();
+  } catch (e) { showErr(e); }
+  finally { $("#send").disabled = !$("#ok").checked; }
+});
+
+function poll() {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    if (!myPostId) return;
+    const timeUp = Date.now() - startedAt >= WAIT_MS + 2000;
+    try {
+      const r = await rpc("check_result", { p_post_id: myPostId, p_fallback: timeUp });
+      if (r.status === "matched") return showResult(r);
+      if (r.status === "none") { view("form"); showNote("いまは届けられる投稿がありませんでした。あなたの投稿は24時間のあいだ、他の人に届く可能性があります。"); return; }
+      if (r.status === "expired") { view("form"); return; }
+    } catch {}
+    poll();
+  }, POLL_MS);
+}
+function showNote(t) { const p = $("#formErr"); p.textContent = t; p.classList.remove("err"); p.hidden = false; }
+
+function showResult(r) {
+  clearTimeout(timer); shown = r;
+  $("#resKind").textContent = r.kind === "pair" ? "同じころに送信した方からのおすすめです" : "最近だれかが送ったおすすめです(待ち時間内にお相手が見つからなかったため)";
+  $("#resSaid").textContent = "「" + r.comment + "」";
+  const pl = $("#player"); pl.replaceChildren();
+  const b = document.createElement("button"); b.className = "load"; b.type = "button"; b.textContent = "動画を表示する";
+  b.addEventListener("click", () => {
+    const f = document.createElement("iframe");
+    f.src = embedUrl(r.site, r.video_id);
+    f.title = "おすすめ動画"; f.allow = "autoplay; encrypted-media; picture-in-picture"; f.allowFullscreen = true;
+    f.referrerPolicy = "strict-origin-when-cross-origin"; f.loading = "lazy";
+    pl.replaceChildren(f);
+  });
+  pl.append(b);
+  $("#open").href = watchUrl(r.site, r.video_id);
+  $("#resNote").textContent = r.site === "niconico" ? "ニコニコ動画の埋め込みで再生できない場合は、「元のサイトで開く」からご覧ください。" : "";
+  $("#report").disabled = false; $("#report").textContent = "不適切として通報";
+  view("res");
+}
+
+$("#cancel").addEventListener("click", async () => {
+  clearTimeout(timer);
+  const id = myPostId; myPostId = null;
+  try { if (id) await rpc("delete_my_post", { p_post_id: id }); } catch {}
+  view("form");
+});
+$("#report").addEventListener("click", async () => {
+  if (!shown || !shown.post_id) return;
+  $("#report").disabled = true;
+  try { await rpc("report_post", { p_post_id: shown.post_id }); $("#report").textContent = "通報しました。ありがとうございます"; }
+  catch { $("#report").textContent = "通報できませんでした"; }
+});
+$("#again").addEventListener("click", () => {
+  myPostId = null; shown = null; $("#form").reset(); $("#cnt").textContent = "0"; $("#send").disabled = true;
+  $("#formErr").hidden = true; view("form");
+});
+// ページを閉じるときは、待機中の投稿を取り消す(誰にも届かなくなるのを防ぐ)
+addEventListener("pagehide", () => {
+  if (myPostId && !shown && session) {
+    fetch(SUPABASE_URL + "/rest/v1/rpc/delete_my_post", { method: "POST", keepalive: true,
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_post_id: myPostId }) }).catch(() => {});
+  }
+});
+</script>
+</body>
+</html>
