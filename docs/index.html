@@ -43,6 +43,8 @@ select{margin-left:8px;height:32px;border:0;border-radius:16px;background:#eee;p
 .side dt{color:var(--sub)}.side dd{margin:0;font-weight:700;text-align:right}
 .note{margin:12px 0;padding:8px 12px;border-radius:6px;background:#fff6dc;font-size:12px}
 .empty{padding:40px 0;text-align:center;color:var(--sub)}
+footer{max-width:1160px;margin:8px auto 0;padding:20px;border-top:1px solid var(--line);font-size:12px;color:#666}
+footer p{margin:0 0 6px}footer a{color:#2f6fd0}
 @media(max-width:860px){.wrap{grid-template-columns:1fr;padding:12px}.side{display:none}.item{grid-template-columns:44px 104px minmax(0,1fr);gap:8px}.thumb{width:104px}.rank{font-size:22px}.rank .crown{width:12px;height:12px;margin-top:16px}.title{font-size:13px}}
 </style>
 </head>
@@ -72,6 +74,11 @@ select{margin-left:8px;height:32px;border:0;border-radius:16px;background:#eee;p
     <div id="sNote" class="note" hidden></div>
   </aside>
 </div>
+<footer>
+  <p>本サイトは個人が運営する非公式のサイトで、YouTube・Google・ニコニコ動画とは無関係です。このサイトは YouTube API Services を使用しています。</p>
+  <p>本サイトを利用することで、<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube利用規約</a>に同意したものとみなされます。 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Googleプライバシーポリシー</a></p>
+  <p><a href="terms.html">利用規約・プライバシーポリシー</a> / 掲載の削除依頼・お問い合わせ: <a href="https://github.com/vju2553nnn-maker/vocaloid-ranking/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a></p>
+</footer>
 <script>
 const $=s=>document.querySelector(s);
 const SAMPLE={date:"2026-12-02",span_days:1,items:[
