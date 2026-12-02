@@ -236,6 +236,21 @@ def prune(conn, today, keep_days):
     return cur.rowcount
 
 
+def purge_stale(conn, track_days):
+    """追跡期間を過ぎた動画のタイトル・投稿者名・サムネイルを消す(YouTube API規約: 30日以内に更新または削除)。
+
+    行そのものは残し ignored=1 にする(再び追跡対象へ戻らないようにするため)。
+    """
+    cutoff = iso(datetime.now(timezone.utc) - timedelta(days=track_days))
+    cur = conn.execute(
+        "UPDATE videos SET title=NULL, channel_title=NULL, thumbnail=NULL, ignored=1 "
+        "WHERE published_at IS NOT NULL AND published_at < ? AND (title IS NOT NULL OR ignored = 0)",
+        (cutoff,),
+    )
+    conn.execute("DELETE FROM snapshots WHERE video_id IN (SELECT video_id FROM videos WHERE ignored = 1)")
+    return cur.rowcount
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-discover", action="store_true", help="キーワード検索を行わない")
@@ -245,7 +260,7 @@ def main():
     ap.add_argument("--channel-budget", type=int, default=2000, help="1回に確認する自動登録チャンネル数の上限")
     ap.add_argument("--promote-views", type=int, default=5000, help="この再生数以上の動画の投稿者を自動登録")
     ap.add_argument("--uploads-per-channel", type=int, default=20, help="チャンネルごとに確認する最新動画数")
-    ap.add_argument("--track-days", type=int, default=90, help="投稿から何日間の動画を追跡するか")
+    ap.add_argument("--track-days", type=int, default=28, help="投稿から何日間の動画を追跡するか(30日ルールのため28日)")
     ap.add_argument("--keep-snapshot-days", type=int, default=7, help="再生数の記録を何日分残すか")
     args = ap.parse_args()
 
@@ -288,6 +303,9 @@ def main():
     # 4) 人気動画の投稿者を自動登録(次回以降、チャンネル経由で安価に追える)
     promoted = promote_channels(conn, today, args.promote_views)
     print(f"自動登録チャンネルを追加: {promoted} 件")
+
+    purged = purge_stale(conn, args.track_days)
+    print(f"追跡期間を過ぎた動画の情報を削除: {purged} 本")
 
     pruned = prune(conn, today, args.keep_snapshot_days)
     print(f"{args.keep_snapshot_days}日より前の記録を削除: {pruned} 行")
