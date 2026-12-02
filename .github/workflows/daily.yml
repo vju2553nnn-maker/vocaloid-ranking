@@ -59,8 +59,12 @@ jobs:
       - name: ランキングJSONを生成
         run: python build_ranking.py --top 100
 
-      - name: ランキングJSONをコミット
+            - name: ランキングJSONをコミット
         run: |
+          if [ ! -d docs/data ]; then
+            echo "ランキングがまだ作られていないため、コミットを省略します"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/data
