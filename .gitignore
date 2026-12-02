@@ -1,0 +1,3 @@
+# 収集DB(data ブランチに別管理。main には含めない)。docs/data は対象外にするため先頭の / が必要
+/data/
+__pycache__/
