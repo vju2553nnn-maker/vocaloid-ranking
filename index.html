@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ボカロ動画 日間再生数ランキング</title>
+<style>
+:root{--text:#252525;--sub:#8a8a8a;--line:#e6e6e6;--pt:#e6a100;--fresh:#e0403a;--bg:#f4f4f4}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--text);font:14px/1.5 "Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+.strip{height:24px;background:#252525}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;height:52px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line)}
+.logo{font-size:19px;font-weight:800;white-space:nowrap}
+.logo span{color:#00a3a3}
+.search{flex:1;max-width:420px}
+.search input{width:100%;height:34px;border:0;border-radius:17px;background:#eee;padding:0 16px;font:inherit}
+.search input:focus-visible,select:focus-visible,.tab:focus-visible,.item:focus-visible{outline:2px solid #2f6fd0;outline-offset:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;align-items:start}
+h1{display:inline-block;margin:0 12px 0 0;font-size:20px}
+.tab{border:0;border-radius:18px;background:#eee;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer}
+.tab[aria-pressed=true]{background:#252525;color:#fff}
+.sub{display:flex;align-items:center;justify-content:space-between;margin:22px 0 6px}
+.sub h2{margin:0;font-size:16px}
+.sub label{font-size:12px;color:var(--sub)}
+select{margin-left:8px;height:32px;border:0;border-radius:16px;background:#eee;padding:0 12px;font:inherit;font-weight:700}
+.item{display:grid;grid-template-columns:64px 130px minmax(0,1fr);gap:12px;padding:10px 0;color:inherit;text-decoration:none}
+.item:hover .title{text-decoration:underline}
+.rank{display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:28px;font-weight:800;font-style:italic;color:#9a9a9a}
+.rank .crown{width:16px;height:16px;fill:currentColor;align-self:flex-start;margin-top:22px}
+.r1{color:#e6a100}.r2{color:#2b7bd6}.r3{color:#b5651d}
+.thumb{width:130px;aspect-ratio:16/9;border-radius:4px;overflow:hidden;background:linear-gradient(135deg,#dcdcdc,#f0f0f0)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:700}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:12px;color:var(--sub)}
+.fresh{color:var(--fresh)}
+.gain{font-weight:700;color:var(--pt)}
+.up{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px}
+.av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#fff;flex:none}
+.side{border:1px solid var(--line);border-radius:6px;padding:16px;font-size:13px;position:sticky;top:72px}
+.side h3{margin:0 0 8px;font-size:14px}
+.side p{margin:0 0 8px;color:#555}
+.side dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0}
+.side dt{color:var(--sub)}.side dd{margin:0;font-weight:700;text-align:right}
+.note{margin:12px 0;padding:8px 12px;border-radius:6px;background:#fff6dc;font-size:12px}
+.empty{padding:40px 0;text-align:center;color:var(--sub)}
+@media(max-width:860px){.wrap{grid-template-columns:1fr;padding:12px}.side{display:none}.item{grid-template-columns:44px 104px minmax(0,1fr);gap:8px}.thumb{width:104px}.rank{font-size:22px}.rank .crown{width:12px;height:12px;margin-top:16px}.title{font-size:13px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="crown" viewBox="0 0 24 24"><path d="M3 18h18v2H3zM3 7l4.5 4L12 4l4.5 7L21 7l-2 9H5z"/></symbol></svg>
+<div class="strip"></div>
+<header>
+  <div class="logo">ボカロ<span>ランキング</span></div>
+  <div class="search"><input id="q" type="search" placeholder="タイトル・投稿者で絞り込み" aria-label="絞り込み"></div>
+</header>
+<div class="wrap">
+  <main>
+    <h1>ランキング</h1>
+    <button class="tab" data-tab="all" aria-pressed="true">すべて</button>
+    <button class="tab" data-tab="new" aria-pressed="false">新着(7日以内)</button>
+    <div class="sub">
+      <h2>日間再生数</h2>
+      <label>集計日<select id="date" aria-label="集計日"></select></label>
+    </div>
+    <div id="demo" class="note" hidden>ランキングデータ(data/latest.json)がまだないため、サンプルを表示しています。</div>
+    <div id="list"></div>
+  </main>
+  <aside class="side">
+    <h3>このランキングについて</h3>
+    <p>YouTube上のボカロ動画について、前日から増えた再生数(日間再生数)の多い順に並べています。</p>
+    <dl><dt>集計日</dt><dd id="sDate">-</dd><dt>掲載数</dt><dd id="sCount">-</dd></dl>
+    <div id="sNote" class="note" hidden></div>
+  </aside>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const SAMPLE={date:"2026-12-02",span_days:1,items:[
+ {rank:1,title:"【サンプル】オリジナル曲 その1 feat. 初音ミク",channel:"サンプルP",published_at:"2026-11-30T09:00:00Z",total_views:812345,daily_views:123456},
+ {rank:2,title:"【サンプル】オリジナル曲 その2 feat. 重音テト",channel:"サンプルP2",published_at:"2026-11-28T09:00:00Z",total_views:254000,daily_views:48210},
+ {rank:3,title:"【サンプル】オリジナル曲 その3 feat. GUMI",channel:"サンプルP3",published_at:"2026-10-02T09:00:00Z",total_views:1920000,daily_views:20350},
+ {rank:4,title:"【サンプル】オリジナル曲 その4 feat. 可不",channel:"サンプルP4",published_at:"2026-12-01T09:00:00Z",total_views:9800,daily_views:8100},
+ {rank:5,title:"【サンプル】オリジナル曲 その5 feat. 鏡音リン",channel:"サンプルP5",published_at:"2026-09-15T09:00:00Z",total_views:5300,daily_views:640}]};
+let data=SAMPLE, tab="all";
+
+const fmt=n=>n>=1e4?(n/1e4).toFixed(1).replace(/\.0$/,"")+"万":n.toLocaleString("ja-JP");
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function hue(s){let h=0;for(const c of s||"")h=(h*31+c.charCodeAt(0))%360;return h}
+function pubDate(iso){
+  if(!iso)return el("span");
+  const d=new Date(iso),h=(Date.now()-d)/36e5;
+  return h>=0&&h<24?el("span","fresh",Math.max(1,Math.floor(h))+"時間前")
+    :el("span","",d.toLocaleDateString("ja-JP",{timeZone:"Asia/Tokyo"}));
+}
+
+function render(){
+  const list=$("#list"),q=$("#q").value.trim().toLowerCase(),weekAgo=Date.now()-7*864e5;
+  list.replaceChildren();
+  const items=data.items.filter(v=>(tab==="all"||new Date(v.published_at)>weekAgo)
+    &&(!q||((v.title||"")+" "+(v.channel||"")).toLowerCase().includes(q)));
+  if(!items.length){list.append(el("p","empty","該当する動画がありません"));return}
+  items.forEach((v,i)=>{
+    const r=tab==="all"?v.rank:i+1;
+    const a=el("a","item");
+    a.href=(v.url||"").startsWith("https://www.youtube.com/")?v.url:"#";
+    a.target="_blank";a.rel="noopener noreferrer";
+
+    const rk=el("div","rank "+(r<=3?"r"+r:""));
+    rk.innerHTML='<svg class="crown"><use href="#crown"/></svg>';
+    rk.append(String(r));
+
+    const th=el("div","thumb");
+    if((v.thumbnail||"").startsWith("https://")){const im=new Image();im.src=v.thumbnail;im.alt="";im.loading="lazy";th.append(im)}
+
+    const info=el("div");
+    info.append(el("div","title",v.title||""));
+    const meta=el("div","meta");
+    meta.append(pubDate(v.published_at),el("span","","▶ "+fmt(v.total_views)),el("span","gain","▲ "+v.daily_views.toLocaleString("ja-JP")+" 再生/日"));
+    const up=el("div","up"),av=el("span","av",(v.channel||"?").slice(0,1));
+    av.style.background="hsl("+hue(v.channel)+",45%,60%)";
+    up.append(av,el("span","",v.channel||""));
+    info.append(meta,up);
+
+    a.append(rk,th,info);list.append(a);
+  });
+}
+
+function showInfo(){
+  $("#sDate").textContent=data.date.replace(/-/g,"/");
+  $("#sCount").textContent=data.items.length+"件";
+  const n=$("#sNote");
+  n.hidden=!(data.span_days>1);
+  if(!n.hidden)n.textContent="記録の欠けた日があるため、"+data.span_days+"日分の差分です。";
+  const s=$("#date");
+  if(![...s.options].some(o=>o.value===data.date)){
+    const o=document.createElement("option");o.value=data.date;o.textContent=data.date.replace(/-/g,"/");s.prepend(o);
+  }
+  s.value=data.date;
+}
+
+async function load(date){
+  try{
+    const res=await fetch("data/"+(date||"latest")+".json",{cache:"no-cache"});
+    if(!res.ok)throw new Error(res.status);
+    data=await res.json();$("#demo").hidden=true;
+  }catch(e){data=SAMPLE;$("#demo").hidden=false}
+  showInfo();render();
+}
+
+async function init(){
+  try{
+    const res=await fetch("data/index.json",{cache:"no-cache"});
+    const {dates}=await res.json();
+    for(const d of dates.slice().reverse()){
+      const o=document.createElement("option");o.value=d;o.textContent=d.replace(/-/g,"/");$("#date").append(o);
+    }
+  }catch(e){}
+  await load();
+}
+
+$("#date").addEventListener("change",e=>load(e.target.value));
+$("#q").addEventListener("input",render);
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+  tab=b.dataset.tab;
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  render();
+}));
+init();
+</script>
+</body>
+</html>
