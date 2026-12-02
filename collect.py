@@ -311,7 +311,7 @@ def main():
     ap.add_argument("--promote-views", type=int, default=5000, help="この再生数以上の動画の投稿者を自動登録")
     ap.add_argument("--uploads-per-channel", type=int, default=20, help="チャンネルごとに確認する最新動画数")
     ap.add_argument("--track-days", type=int, default=28, help="投稿から何日間の動画を追跡するか(30日ルールのため28日)")
-    ap.add_argument("--keep-snapshot-days", type=int, default=7, help="再生数の記録を何日分残すか")
+    ap.add_argument("--keep-snapshot-days", type=int, default=28, help="再生数の記録を何日分残すか(月間ランキングに28日分必要。API規約の30日以内)")
     args = ap.parse_args()
 
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
