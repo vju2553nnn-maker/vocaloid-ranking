@@ -33,14 +33,31 @@ CHANNELS_FILE = "channels.txt"
 COST = {"search": 100}
 units_used = 0
 
+CHARACTERS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "characters.json")
+
+
+def load_characters():
+    """[(id, [キーワード(小文字)])] を返す。"""
+    with open(CHARACTERS_FILE, encoding="utf-8") as f:
+        groups = json.load(f)["groups"]
+    return [(c["id"], [k.lower() for k in c["keywords"]]) for g in groups for c in g["characters"]]
+
+
+CHARACTERS = load_characters()
+
 # ボカロ関連かどうかの判定に使うキーワード(小文字で比較)。タイトル・概要欄・タグが対象。
 KEYWORDS = [
-    "ボカロ", "vocaloid", "ボーカロイド", "初音ミク", "hatsune miku", "鏡音", "巡音",
-    "kaito", "meiko", "gumi", "重音テト", "可不", "kafu", "裏命", "星界", "音街ウナ",
-    "synthesizer v", "cevio", "utau", "ミク",
+    "ボカロ", "vocaloid", "ボーカロイド", "裏命", "星界", "synthesizer v", "cevio", "utau",
+    "voiceroid", "ボイスロイド", "voicevox", "ボイボ",
+] + [k for _, kws in CHARACTERS for k in kws]
+
+# 検索クエリ (クエリ, 音楽カテゴリに絞るか)。1つにつき「時間帯の数」だけ search.list を呼ぶ。
+# VOICEROID系の動画は音楽以外のカテゴリ(ゲーム・エンタメ等)に入ることが多いので絞らない。
+DISCOVER_QUERIES = [
+    ("ボカロ", True), ("VOCALOID", True), ("初音ミク", True), ("重音テト", True),
+    ("オリジナル曲 ボカロ", True), ("feat. 初音ミク", True),
+    ("VOICEROID", False), ("VOICEVOX ずんだもん", False), ("結月ゆかり", False), ("可不 CeVIO", False),
 ]
-# 検索クエリ。1つにつき「時間帯の数」だけ search.list を呼ぶ。
-DISCOVER_QUERIES = ["ボカロ", "VOCALOID", "初音ミク", "重音テト", "オリジナル曲 ボカロ", "feat. 初音ミク"]
 
 
 def iso(dt):
@@ -75,7 +92,8 @@ def init_db(conn):
             thumbnail     TEXT,
             source        TEXT,            -- 'channel'(手動登録) / 'auto'(自動登録チャンネル) / 'search'(検索)
             ignored       INTEGER DEFAULT 0,
-            first_seen    TEXT
+            first_seen    TEXT,
+            characters    TEXT             -- 該当キャラクターIDのカンマ区切り (例: ",miku,gumi,")
         );
         CREATE TABLE IF NOT EXISTS snapshots (
             video_id   TEXT,
@@ -91,6 +109,9 @@ def init_db(conn):
         );
         """
     )
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(videos)")]
+    if "characters" not in cols:  # 以前のバージョンで作られたDBを移行
+        conn.execute("ALTER TABLE videos ADD COLUMN characters TEXT")
 
 
 def load_manual_channels():
@@ -134,22 +155,23 @@ def discover_by_search(window_hours, slice_hours, budget):
     max_calls = budget // COST["search"]
     ids, calls, saturated = [], 0, 0
     for start, end in slices:
-        for q in DISCOVER_QUERIES:
+        for q, music_only in DISCOVER_QUERIES:
             if calls >= max_calls:
                 print(f"  検索の予算({budget}ユニット)に達したため打ち切り")
                 return list(dict.fromkeys(ids)), saturated
-            data = api_get(
-                "search",
+            params = dict(
                 part="id",
                 q=q,
                 type="video",
                 order="date",
                 publishedAfter=iso(start),
                 publishedBefore=iso(end),
-                videoCategoryId="10",  # 音楽。ボカロ曲の大半はここに入る
                 regionCode="JP",
                 maxResults=50,
             )
+            if music_only:
+                params["videoCategoryId"] = "10"  # 音楽。ボカロ曲の大半はここに入る
+            data = api_get("search", **params)
             calls += 1
             items = data.get("items", [])
             if len(items) >= 50:
@@ -178,6 +200,15 @@ def looks_like_vocaloid(snippet):
     return any(k in text for k in KEYWORDS)
 
 
+def detect_characters(snippet):
+    """タイトル・タグ・概要欄の冒頭から該当キャラクターを判定する(概要欄の末尾のクレジット欄による誤判定を避ける)。"""
+    text = " ".join(
+        [snippet.get("title", ""), snippet.get("description", "")[:300]] + snippet.get("tags", [])
+    ).lower()
+    found = [cid for cid, kws in CHARACTERS if any(k in text for k in kws)]
+    return "," + ",".join(found) + "," if found else ""
+
+
 def snapshot(conn, today, track_days):
     cutoff = iso(datetime.now(timezone.utc) - timedelta(days=track_days))
     rows = conn.execute(
@@ -201,10 +232,10 @@ def snapshot(conn, today, track_days):
             thumbs = sn.get("thumbnails", {})
             thumb = (thumbs.get("medium") or thumbs.get("default") or {}).get("url")
             conn.execute(
-                "UPDATE videos SET title=?, channel_id=?, channel_title=?, published_at=?, thumbnail=? "
-                "WHERE video_id=?",
+                "UPDATE videos SET title=?, channel_id=?, channel_title=?, published_at=?, thumbnail=?, "
+                "characters=? WHERE video_id=?",
                 (sn.get("title"), sn.get("channelId"), sn.get("channelTitle"),
-                 sn.get("publishedAt"), thumb, vid),
+                 sn.get("publishedAt"), thumb, detect_characters(sn), vid),
             )
             views = int(it.get("statistics", {}).get("viewCount", 0))  # 非公開設定だと欠落する
             conn.execute(
@@ -243,7 +274,7 @@ def purge_stale(conn, track_days):
     """
     cutoff = iso(datetime.now(timezone.utc) - timedelta(days=track_days))
     cur = conn.execute(
-        "UPDATE videos SET title=NULL, channel_title=NULL, thumbnail=NULL, ignored=1 "
+        "UPDATE videos SET title=NULL, channel_title=NULL, thumbnail=NULL, characters=NULL, ignored=1 "
         "WHERE published_at IS NOT NULL AND published_at < ? AND (title IS NOT NULL OR ignored = 0)",
         (cutoff,),
     )
@@ -254,7 +285,7 @@ def purge_stale(conn, track_days):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-discover", action="store_true", help="キーワード検索を行わない")
-    ap.add_argument("--search-budget", type=int, default=3000, help="検索に使うユニット数の上限")
+    ap.add_argument("--search-budget", type=int, default=5000, help="検索に使うユニット数の上限")
     ap.add_argument("--search-window-hours", type=int, default=30, help="何時間前までの新着を検索するか")
     ap.add_argument("--slice-hours", type=int, default=6, help="検索時間帯の区切り幅(時間)")
     ap.add_argument("--channel-budget", type=int, default=2000, help="1回に確認する自動登録チャンネル数の上限")
