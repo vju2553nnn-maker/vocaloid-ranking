@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ボカロ動画 日間再生数ランキング</title>
 <style>
-:root{--text:#252525;--sub:#8a8a8a;--line:#e6e6e6;--pt:#e6a100;--fresh:#e0403a;--bg:#f4f4f4}
+:root{--text:#252525;--sub:#8a8a8a;--line:#e6e6e6;--pt:#e6a100;--fresh:#e0403a;--bg:#f6f6f6}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--text);font:14px/1.5 "Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
 .strip{height:24px;background:#252525}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;height:52px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line)}
 .logo{font-size:19px;font-weight:800;white-space:nowrap}
@@ -20,18 +20,18 @@ header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;
 .nav h3{margin:18px 0 4px;padding:0 10px;font-size:12px;font-weight:700;color:var(--sub)}
 .nav h3:first-child{margin-top:0}
 .cat{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-radius:6px;background:none;padding:7px 10px;font:inherit;text-align:left;cursor:pointer;color:var(--text)}
-.cat:hover{background:#f2f2f2}
+.cat:hover{background:#ebebeb}
 .cat[aria-current=true]{background:#252525;color:#fff;font-weight:700}
 .cat .n{font-size:11px;color:var(--sub)}
 .cat[aria-current=true] .n{color:#bbb}
 .cat.zero{color:#aaa}
 h1{display:inline-block;margin:0 12px 0 0;font-size:20px}
-.tab{border:0;border-radius:18px;background:#eee;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer}
+.tab{border:0;border-radius:18px;background:#e6e6e6;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer}
 .tab[aria-pressed=true]{background:#252525;color:#fff}
 .sub{display:flex;align-items:center;justify-content:space-between;margin:22px 0 6px}
 .sub h2{margin:0;font-size:16px}
 .sub label{font-size:12px;color:var(--sub)}
-select{margin-left:8px;height:32px;border:0;border-radius:16px;background:#eee;padding:0 12px;font:inherit;font-weight:700}
+select{margin-left:8px;height:32px;border:0;border-radius:16px;background:#e6e6e6;padding:0 12px;font:inherit;font-weight:700}
 .item{display:grid;grid-template-columns:64px 130px minmax(0,1fr);gap:12px;padding:10px 0;color:inherit;text-decoration:none}
 .item:hover .title{text-decoration:underline}
 .rank{display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:28px;font-weight:800;font-style:italic;color:#9a9a9a}
@@ -46,7 +46,7 @@ select{margin-left:8px;height:32px;border:0;border-radius:16px;background:#eee;p
 .up{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px}
 .av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#fff;flex:none}
 .right{display:grid;gap:16px;align-items:start}
-.side,.card{border:1px solid var(--line);border-radius:6px;padding:16px;font-size:13px}
+.side,.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px;font-size:13px}
 .card h3{margin:0 0 8px;font-size:14px}
 .ctag{margin:0;font-size:11px;color:var(--sub)}
 .card p.msub{margin:0}
@@ -74,7 +74,7 @@ footer p{margin:0 0 6px}footer a{color:#2f6fd0}
   .wrap{grid-template-columns:1fr;padding:12px;gap:12px}
   .nav{position:static;max-height:none;overflow-x:auto;overflow-y:visible;display:flex;gap:6px;padding:0 0 6px;white-space:nowrap}
   .nav h3{display:none}
-  .cat{width:auto;flex:none;background:#eee;border-radius:16px;padding:6px 12px}
+  .cat{width:auto;flex:none;background:#e6e6e6;border-radius:16px;padding:6px 12px}
   .cat .n{display:none}
   .item{grid-template-columns:44px 104px minmax(0,1fr);gap:8px}.thumb{width:104px}.rank{font-size:22px}.rank .crown{width:12px;height:12px;margin-top:16px}.title{font-size:13px}
 }
@@ -109,6 +109,11 @@ footer p{margin:0 0 6px}footer a{color:#2f6fd0}
   </div>
   <section class="card" id="hot"></section>
   <div id="topchars" style="display:grid;gap:16px"></div>
+  <section class="card" id="chat" hidden>
+    <h3>みんなのコメント</h3>
+    <p class="msub" style="white-space:normal;margin-bottom:8px">GitHubアカウントでログインして書き込めます。投稿前に<a href="terms.html#comments">コメントのルール</a>を確認してください。</p>
+    <div id="giscus-box"></div>
+  </section>
   </aside>
 </div>
 <footer>
@@ -287,7 +292,21 @@ document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
   render();
 }));
+// コメント欄(giscus)。下の4つの値を https://giscus.app/ja で調べて入れると表示される。空のままなら非表示。
+const GISCUS={repo:"vju2553nnn-maker/vocaloid-ranking",repoId:"R_kgDOWEEe2g",category:"チャット",categoryId:"DIC_kwDOWEEe2s4DMfFy"};
+function initChat(){
+  if(!GISCUS.repoId||!GISCUS.categoryId||!matchMedia("(min-width:1101px)").matches)return;
+  $("#chat").hidden=false;
+  const s=document.createElement("script");
+  const a={"src":"https://giscus.app/client.js","data-repo":GISCUS.repo,"data-repo-id":GISCUS.repoId,
+    "data-category":GISCUS.category,"data-category-id":GISCUS.categoryId,"data-mapping":"specific",
+    "data-term":"ランキングページ","data-strict":"0","data-reactions-enabled":"0","data-emit-metadata":"0",
+    "data-input-position":"top","data-theme":"light","data-lang":"ja","data-loading":"lazy","crossorigin":"anonymous"};
+  for(const k in a)s.setAttribute(k,a[k]);
+  s.async=true;$("#giscus-box").append(s);
+}
 init();
+initChat();
 </script>
 </body>
 </html>
