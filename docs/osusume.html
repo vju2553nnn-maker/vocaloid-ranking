@@ -55,7 +55,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #2f6f
   <h1>おすすめ交換♩</h1>
   <p class="lead">好きなボカロ動画のリンクとひとことを送ると、同じころに送った誰かのおすすめ動画が届きます。</p>
 
-  <div id="setup" class="note msg" hidden>この機能はまだ準備中です。(運営者向け: このファイルの先頭付近にある SUPABASE_URL と SUPABASE_ANON_KEY を設定してください)</div>
+  <div id="setup" class="note msg" hidden>この機能はまだ準備中です。(運営者向け: config.js に Supabase の URL とキーを設定してください)</div>
 
   <section class="card" id="formCard">
     <h2>あなたのおすすめを送る</h2>
@@ -94,10 +94,12 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #2f6f
   <p class="small">このページは非公式のサービスです。動画の表示には各サイト(YouTube / ニコニコ動画)の公式の埋め込みプレイヤーを使い、「動画を表示する」を押すまで読み込みません。<a href="terms.html#osusume">利用上のルール</a></p>
 </main>
 
+<script src="config.js"></script>
 <script>
-// ===== 設定(Supabaseの画面で確認した値を貼り付けます) =====
-const SUPABASE_URL = "https://lviggrdwdpviyxdytczi.supabase.co";       // 例: https://abcdxyz.supabase.co
-const SUPABASE_ANON_KEY = "sb_publishable_rbKnhy_r6gjdt7PD0Risyg_pVg1hEmw";  // Project Settings → API の「anon public」キー(公開しても問題のないキー)
+// ===== 設定 =====
+// 設定は config.js に書きます(タグ機能と共通)
+const SUPABASE_URL = (window.SUPABASE_CONFIG || {}).url || "";
+const SUPABASE_ANON_KEY = (window.SUPABASE_CONFIG || {}).anonKey || "";
 // ==========================================================
 
 const $ = s => document.querySelector(s);
