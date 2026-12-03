@@ -2,6 +2,6 @@
 // Project Settings の「Project URL」と「Publishable key(または anon public)」を貼り付けます。
 // ※「Secret key」「service_role」は絶対に貼らないでください。
 window.SUPABASE_CONFIG = {
-  url: "",      // 例: "https://abcdxyz.supabase.co"
-  anonKey: ""   // 例: "sb_publishable_……"
+  url: "https://lviggrdwdpviyxdytczi.supabase.co",      // 例: "https://abcdxyz.supabase.co"
+  anonKey: "sb_publishable_rbKnhy_r6gjdt7PD0Risyg_pVg1hEmw"   // 例: "sb_publishable_……"
 };
