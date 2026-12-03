@@ -1,0 +1,72 @@
+name: daily-collect
+
+on:
+  schedule:
+    - cron: "30 15 * * *"   # 毎日 UTC 15:30 = 日本時間 0:30(混雑時は数十分遅れることがある)
+  workflow_dispatch:         # 手動実行も可能
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # 収集DBは、公開されるブランチではなく Actions のキャッシュに置く(外部から取得できないようにするため)。
+      # 直近に保存されたキャッシュを自動で選んで復元する。初回はキャッシュがないので、DBが新規に作られる。
+      - name: DBを復元
+        uses: actions/cache/restore@v4
+        with:
+          path: data/vocaloid.db
+          key: vocaloid-db-${{ github.run_id }}
+          restore-keys: |
+            vocaloid-db-
+
+      - name: 動画を収集して再生数を記録
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python collect.py
+
+      # ランキング生成より先にDBを保存する(後続の処理が失敗しても記録が失われないように)
+      - name: DBを保存
+        uses: actions/cache/save@v4
+        with:
+          path: data/vocaloid.db
+          key: vocaloid-db-${{ github.run_id }}
+
+      - name: ランキングJSONを生成
+        run: python build_ranking.py --top 100
+
+      # タグが付いた曲の情報を、YouTubeから取り直して作る(失敗してもランキングの更新は止めない)
+      - name: 楽曲カタログを作成
+        continue-on-error: true
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python build_catalog.py
+
+      - name: ランキングJSONをコミット
+        run: |
+          if [ ! -d docs/data ]; then
+            echo "ランキングがまだ作られていないため、コミットを省略します"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          if git diff --cached --quiet; then
+            echo "変更なし"
+          else
+            git commit -m "ranking: $(date -u +%F)"
+            git push
+          fi
